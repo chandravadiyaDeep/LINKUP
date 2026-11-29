@@ -15,6 +15,9 @@ test("homepage wires the join and create controls to the client", () => {
 
 test("PeerJS is loaded on demand with multiple CDN fallbacks", () => {
   assert.match(app, /function loadPeerLibrary\(\)/);
+  assert.match(app, /function peerOptions\(\)/);
+  assert.match(app, /turn:eu-0\.turn\.peerjs\.com:3478/);
+  assert.match(app, /turn:us-0\.turn\.peerjs\.com:3478/);
   assert.match(app, /cdn\.jsdelivr\.net\/npm\/peerjs@1\.5\.5/);
   assert.match(app, /cdnjs\.cloudflare\.com\/ajax\/libs\/peerjs\/1\.5\.5/);
   assert.match(app, /unpkg\.com\/peerjs@1\.5\.5/);
@@ -28,7 +31,8 @@ test("joining provides progress, timeout, errors, and retry", () => {
   assert.match(app, /joinNow\.disabled = true/);
   assert.match(app, /async function connectToRoom\(code\)/);
   assert.match(app, /Finding your room/);
-  assert.match(app, /No active host responded/);
+  assert.match(app, /connection timed out while/);
+  assert.match(app, /peer-unavailable/);
   assert.match(app, /tryJoinAgain/);
 });
 
