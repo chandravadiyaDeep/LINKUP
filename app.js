@@ -12,6 +12,7 @@
   let network = null;
   let peerLibraryPromise = null;
   let connectionTimer = null;
+  let connectionAttempt = 0;
   const $ = (id) => document.getElementById(id);
 
   function randomName() {
@@ -75,13 +76,16 @@
     return url.toString();
   }
   function showConnectionScreen(title, description, actionLabel) {
+    const attempt = ++connectionAttempt;
     openModal({icon:"📡",eyebrow:"LIVE MULTIPLAYER",title,description,content:
       '<div class="connection-progress"><span></span></div><p class="modal-note connection-detail">Please keep this tab open. This can take a few seconds.</p>' +
       (actionLabel ? '<button class="button button-quiet modal-submit" id="cancelConnection">' + actionLabel + '</button>' : '')
     });
-    if (actionLabel) $("cancelConnection").addEventListener("click", cleanupNetwork);
+    if (actionLabel) $("cancelConnection").addEventListener("click", () => { connectionAttempt++; cleanupNetwork(); closeModal(); });
+    return attempt;
   }
   function showNetworkError(message, technicalDetail) {
+    cleanupNetwork();
     if (connectionTimer) { window.clearTimeout(connectionTimer); connectionTimer = null; }
     openModal({icon:"📡",eyebrow:"CONNECTION ISSUE",title:"Couldn’t connect",description:message,content:
       '<div class="connection-error">The room was not joined. Your invite code has not been changed.</div>' +
@@ -160,10 +164,10 @@
     renderLobby();
   }
   async function startHostRoom() {
-    showConnectionScreen("Creating your room…", "Connecting to the LINKUP signaling service and reserving your room code.", "Cancel");
+    const attempt = showConnectionScreen("Creating your room…", "Connecting to the LINKUP signaling service and reserving your room code.", "Cancel");
     try {
       const PeerConstructor = await loadPeerLibrary();
-      if (!document.getElementById("modalBackdrop").classList.contains("hidden") === false) return;
+      if (attempt !== connectionAttempt) return;
       const peerId = "linkup-" + state.roomCode.toLowerCase();
       const peer = new PeerConstructor(peerId, {debug:1});
       network = {role:"host",peer,connections:[],players:[],hostReady:false,connected:false};
@@ -239,10 +243,10 @@
     startGame();
   }
   async function connectToRoom(code) {
-    showConnectionScreen("Finding your room…", "Checking the room code and connecting to the host. This usually takes a few seconds.", "Cancel");
+    const attempt = showConnectionScreen("Finding your room…", "Checking the room code and connecting to the host. This usually takes a few seconds.", "Cancel");
     try {
       const PeerConstructor = await loadPeerLibrary();
-      if (!network && $("modalTitle").textContent !== "Finding your room…") return;
+      if (attempt !== connectionAttempt) return;
       const peer = new PeerConstructor(undefined, {debug:1});
       network = {role:"guest",peer,connection:null,myReady:false,players:[],connected:false};
       let completed = false;
