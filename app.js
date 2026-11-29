@@ -23,6 +23,7 @@
     $("avatarInitial").textContent = state.nickname.charAt(0).toUpperCase();
   }
   function openModal({ icon = "🎉", eyebrow = "LET'S GET THIS PARTY STARTED", title, description = "", content }) {
+    $("modalClose").classList.remove("hidden");
     $("modalIcon").textContent = icon;
     $("modalEyebrow").textContent = eyebrow;
     $("modalTitle").textContent = title;
