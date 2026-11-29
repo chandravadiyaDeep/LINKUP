@@ -10,6 +10,8 @@
   const state = { nickname: randomName(), selectedGame: "emoji", roomCode: null, score: 0, round: 0, locked: false };
   // PeerJS supplies signaling; gameplay data travels over direct WebRTC data channels.
   let network = null;
+  let peerLibraryPromise = null;
+  let connectionTimer = null;
   const $ = (id) => document.getElementById(id);
 
   function randomName() {
@@ -50,8 +52,8 @@
   }
   function createRoom(game) {
     state.selectedGame = game || state.selectedGame;
-    openModal({ icon: gameIcons[state.selectedGame], eyebrow: "HOST MODE: ON", title: "Set up your party", description: "Choose a game and create an invite for your crew.", content:
-      '<label class="field-label" for="gameSelect">CHOOSE A GAME</label><select class="select-field" id="gameSelect">' + Object.entries(gameNames).map(([key, name]) => '<option value="' + key + '"' + (key === state.selectedGame ? " selected" : "") + '>' + gameIcons[key] + ' ' + name + '</option>').join("") + '</select><label class="field-label" for="hostName">PLAYING AS</label><input class="text-field" id="hostName" maxlength="20" value="' + escapeHtml(state.nickname) + '"><button class="button button-primary modal-submit" id="makeRoom">Create invite ↗</button><p class="modal-note">Shareable invite preview. Room invites use live peer-to-peer networking. Keep this tab open while hosting.</p>'
+    openModal({ icon: gameIcons[state.selectedGame], eyebrow: "HOST MODE: ON", title: "Set up your party", description: "Choose a game and invite your favourite people.", content:
+      '<label class="field-label" for="gameSelect">CHOOSE A GAME</label><select class="select-field" id="gameSelect">' + Object.entries(gameNames).map(([key, name]) => '<option value="' + key + '"' + (key === state.selectedGame ? " selected" : "") + '>' + gameIcons[key] + ' ' + name + '</option>').join("") + '</select><label class="field-label" for="hostName">PLAYING AS</label><input class="text-field" id="hostName" maxlength="20" value="' + escapeHtml(state.nickname) + '"><button class="button button-primary modal-submit" id="makeRoom">Create live room ↗</button><p class="modal-note">Your browser hosts the temporary room. Keep this tab open until the game ends.</p>'
     });
     $("makeRoom").addEventListener("click", () => {
       state.nickname = $("hostName").value.trim().slice(0, 20) || state.nickname;
@@ -72,8 +74,66 @@
     url.searchParams.set("game", state.selectedGame);
     return url.toString();
   }
-  function renderLobby() {
+  function showConnectionScreen(title, description, actionLabel) {
+    openModal({icon:"📡",eyebrow:"LIVE MULTIPLAYER",title,description,content:
+      '<div class="connection-progress"><span></span></div><p class="modal-note connection-detail">Please keep this tab open. This can take a few seconds.</p>' +
+      (actionLabel ? '<button class="button button-quiet modal-submit" id="cancelConnection">' + actionLabel + '</button>' : '')
+    });
+    if (actionLabel) $("cancelConnection").addEventListener("click", cleanupNetwork);
+  }
+  function showNetworkError(message, technicalDetail) {
+    if (connectionTimer) { window.clearTimeout(connectionTimer); connectionTimer = null; }
+    openModal({icon:"📡",eyebrow:"CONNECTION ISSUE",title:"Couldn’t connect",description:message,content:
+      '<div class="connection-error">The room was not joined. Your invite code has not been changed.</div>' +
+      (technicalDetail ? '<p class="modal-note">Details: ' + escapeHtml(technicalDetail) + '</p>' : '') +
+      '<p class="modal-note">Check that both devices are online, the host is still in the waiting room, and neither browser is blocking the connection. Try again while the host tab remains open.</p>' +
+      '<button class="button button-primary modal-submit" id="tryJoinAgain">Try again ↻</button><button class="button button-quiet modal-submit" id="backHome">Back to LINKUP</button>'
+    });
+    $("tryJoinAgain").addEventListener("click", () => joinRoom(state.roomCode));
+    $("backHome").addEventListener("click", () => { cleanupNetwork(); closeModal(); window.history.replaceState({}, "", window.location.pathname); });
+  }
+  function loadPeerLibrary() {
+    if (window.Peer) return Promise.resolve(window.Peer);
+    if (peerLibraryPromise) return peerLibraryPromise;
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js",
+      "https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"
+    ];
+    peerLibraryPromise = new Promise((resolve, reject) => {
+      let index = 0;
+      const attempt = () => {
+        if (window.Peer) return resolve(window.Peer);
+        if (index >= sources.length) {
+          peerLibraryPromise = null;
+          return reject(new Error("PeerJS could not be loaded from any configured CDN."));
+        }
+        const script = document.createElement("script");
+        script.src = sources[index++];
+        script.async = true;
+        script.onload = () => window.Peer ? resolve(window.Peer) : attempt();
+        script.onerror = attempt;
+        document.head.appendChild(script);
+      };
+      attempt();
+    });
+    return peerLibraryPromise;
+  }
+  function cleanupNetwork() {
+    if (connectionTimer) { window.clearTimeout(connectionTimer); connectionTimer = null; }
     if (!network) return;
+    const current = network;
+    network = null;
+    try {
+      if (current.connection && current.connection.open) current.connection.send({type:"leave"});
+      if (current.peer && !current.peer.destroyed) current.peer.destroy();
+      (current.connections || []).forEach(conn => { try { conn.close(); } catch (_) {} });
+    } catch (error) {
+      console.warn("LINKUP cleanup warning:", error);
+    }
+  }
+  function renderLobby() {
+    if (!network || !network.connected) return;
     const players = network.players;
     const isHost = network.role === "host";
     const allReady = players.length >= 2 && players.every(player => player.ready);
@@ -99,47 +159,58 @@
     }
     renderLobby();
   }
-  function showNetworkError(message) {
-    openModal({icon:"📡",eyebrow:"CONNECTION ISSUE",title:"Couldn’t connect",description:message,content:
-      '<p class="modal-note">Check your internet connection and try again. Keep LINKUP open in both browsers. If a network blocks WebRTC, the connection may fail.</p><button class="button button-primary modal-submit" id="networkRetry">Back to LINKUP ↗</button>'
-    });
-    $("networkRetry").addEventListener("click", () => { closeModal(); window.history.replaceState({}, "", window.location.pathname); });
-  }
-  function startHostRoom() {
-    if (typeof Peer === "undefined") return showNetworkError("The multiplayer library did not load. Refresh the page and try again.");
-    const peerId = "linkup-" + state.roomCode.toLowerCase();
-    const peer = new Peer(peerId);
-    network = { role:"host", peer, connections:[], players:[], hostReady:false };
-    peer.on("open", () => {
-      network.players = [{ id:peer.id, name:state.nickname, host:true, ready:false }];
-      renderLobby();
-    });
-    peer.on("connection", conn => {
-      conn.on("open", () => {
-        if (network.players.length >= 8) { conn.send({type:"error",message:"This room is full (8 players max)."}); conn.close(); return; }
-        if (network.players.some(p => p.id === conn.peer)) return;
-        network.connections.push(conn);
-        network.players.push({id:conn.peer,name:"Guest",host:false,ready:false});
-        conn.send({type:"welcome",game:state.selectedGame,code:state.roomCode});
-        updateLobby();
+  async function startHostRoom() {
+    showConnectionScreen("Creating your room…", "Connecting to the LINKUP signaling service and reserving your room code.", "Cancel");
+    try {
+      const PeerConstructor = await loadPeerLibrary();
+      if (!document.getElementById("modalBackdrop").classList.contains("hidden") === false) return;
+      const peerId = "linkup-" + state.roomCode.toLowerCase();
+      const peer = new PeerConstructor(peerId, {debug:1});
+      network = {role:"host",peer,connections:[],players:[],hostReady:false,connected:false};
+      connectionTimer = window.setTimeout(() => showNetworkError("The room service did not respond in time. Please create a new room."), 18000);
+      peer.on("open", () => {
+        if (!network || network.peer !== peer) return;
+        if (connectionTimer) { window.clearTimeout(connectionTimer); connectionTimer = null; }
+        network.connected = true;
+        network.players = [{id:peer.id,name:state.nickname,host:true,ready:false}];
+        renderLobby();
       });
-      conn.on("data", data => {
-        if (!data || typeof data !== "object") return;
-        const player = network.players.find(p => p.id === conn.peer);
-        if (data.type === "hello" && player) { player.name = String(data.name || "Guest").slice(0,20); updateLobby(); }
-        if (data.type === "ready" && player) { player.ready = Boolean(data.ready); updateLobby(); }
-        if (data.type === "leave") removeConnection(conn.peer);
+      peer.on("connection", conn => {
+        conn.on("open", () => {
+          if (!network || network.peer !== peer) return conn.close();
+          if (network.players.length >= 8) { conn.send({type:"error",message:"This room is full (8 players max)."}); conn.close(); return; }
+          if (network.players.some(player => player.id === conn.peer)) return;
+          network.connections.push(conn);
+          network.players.push({id:conn.peer,name:"Guest",host:false,ready:false});
+          conn.send({type:"welcome",game:state.selectedGame,code:state.roomCode});
+          updateLobby();
+        });
+        conn.on("data", data => {
+          if (!network || network.peer !== peer || !data || typeof data !== "object") return;
+          const player = network.players.find(item => item.id === conn.peer);
+          if (data.type === "hello" && player) { player.name = String(data.name || "Guest").trim().slice(0,20) || "Guest"; updateLobby(); }
+          if (data.type === "ready" && player) { player.ready = Boolean(data.ready); updateLobby(); }
+          if (data.type === "leave") removeConnection(conn.peer);
+        });
+        conn.on("close", () => removeConnection(conn.peer));
+        conn.on("error", error => { console.warn("LINKUP data connection error:", error); removeConnection(conn.peer); });
       });
-      conn.on("close", () => removeConnection(conn.peer));
-      conn.on("error", () => removeConnection(conn.peer));
-    });
-    peer.on("error", error => {
-      if (error.type === "unavailable-id") {
-        peer.destroy(); network = null; state.roomCode = randomCode(); startHostRoom(); return;
-      }
-      showNetworkError(error.type === "network" ? "The signaling service is unreachable." : "The room could not be created (" + error.type + ").");
-    });
-    peer.on("disconnected", () => { if (network) showNetworkError("The room host lost its signaling connection. Refresh to create a new room."); });
+      peer.on("error", error => {
+        console.error("LINKUP host peer error:", error);
+        if (!network || network.peer !== peer) return;
+        if (connectionTimer) { window.clearTimeout(connectionTimer); connectionTimer = null; }
+        if (error.type === "unavailable-id") {
+          cleanupNetwork(); state.roomCode = randomCode(); startHostRoom(); return;
+        }
+        showNetworkError("The room could not be created. Please retry.", error.type || error.message);
+      });
+      peer.on("disconnected", () => {
+        if (network && network.peer === peer) showNetworkError("The room host lost its signaling connection. Reconnect by creating a new room.");
+      });
+    } catch (error) {
+      console.error("LINKUP host setup failed:", error);
+      showNetworkError("LINKUP could not load its multiplayer connection library.", error.message);
+    }
   }
   function removeConnection(peerId) {
     if (!network || network.role !== "host") return;
@@ -148,7 +219,7 @@
     updateLobby();
   }
   function toggleReady() {
-    if (!network) return;
+    if (!network || !network.connected) return;
     if (network.role === "host") {
       network.hostReady = !network.hostReady;
       const host = network.players.find(player => player.host);
@@ -167,37 +238,59 @@
     network.connections.forEach(conn => { if (conn.open) conn.send({type:"start",game:state.selectedGame}); });
     startGame();
   }
-  function connectToRoom(code) {
-    if (typeof Peer === "undefined") return showNetworkError("The multiplayer library did not load. Refresh and try again.");
-    closeModal();
-    const peer = new Peer();
-    network = {role:"guest",peer,connection:null,myReady:false,players:[]};
-    let finished = false;
-    const timeout = window.setTimeout(() => { if (!finished) { finished = true; peer.destroy(); network = null; showNetworkError("No active host was found for that code. Ask the host to create a new room and share the latest invite."); } }, 15000);
-    peer.on("open", () => {
-      const conn = peer.connect("linkup-" + code.toLowerCase(), { reliable:true });
-      network.connection = conn;
-      conn.on("open", () => conn.send({type:"hello",name:state.nickname}));
-      conn.on("data", data => {
-        if (!data || typeof data !== "object") return;
-        if (data.type === "error") { finished = true; window.clearTimeout(timeout); showNetworkError(data.message); return; }
-        if (data.type === "welcome") {
-          finished = true; window.clearTimeout(timeout);
-          state.roomCode = data.code; state.selectedGame = data.game;
-          renderLobby();
-        }
-        if (data.type === "lobby") {
-          state.selectedGame = data.game; network.players = data.players || [];
-          renderLobby();
-        }
-        if (data.type === "start") { state.selectedGame = data.game; startGame(); }
+  async function connectToRoom(code) {
+    showConnectionScreen("Finding your room…", "Checking the room code and connecting to the host. This usually takes a few seconds.", "Cancel");
+    try {
+      const PeerConstructor = await loadPeerLibrary();
+      if (!network && $("modalTitle").textContent !== "Finding your room…") return;
+      const peer = new PeerConstructor(undefined, {debug:1});
+      network = {role:"guest",peer,connection:null,myReady:false,players:[],connected:false};
+      let completed = false;
+      const fail = (message, detail) => {
+        if (completed) return;
+        completed = true;
+        cleanupNetwork();
+        showNetworkError(message, detail);
+      };
+      connectionTimer = window.setTimeout(() => fail("No active host responded to that room code.", "The host may have closed the room, or the network may block WebRTC signaling."), 18000);
+      peer.on("open", () => {
+        if (!network || network.peer !== peer) return;
+        const conn = peer.connect("linkup-" + code.toLowerCase(), {reliable:true,serialization:"json",metadata:{nickname:state.nickname}});
+        network.connection = conn;
+        conn.on("open", () => {
+          if (!network || network.peer !== peer) return;
+          conn.send({type:"hello",name:state.nickname,protocol:1});
+        });
+        conn.on("data", data => {
+          if (!network || network.peer !== peer || !data || typeof data !== "object") return;
+          if (data.type === "error") return fail(data.message || "The host rejected this connection.");
+          if (data.type === "welcome") {
+            completed = true;
+            if (connectionTimer) { window.clearTimeout(connectionTimer); connectionTimer = null; }
+            network.connected = true;
+            state.roomCode = data.code || code;
+            state.selectedGame = data.game || state.selectedGame;
+            renderLobby();
+          }
+          if (data.type === "lobby") {
+            state.selectedGame = data.game || state.selectedGame;
+            network.players = Array.isArray(data.players) ? data.players : [];
+            renderLobby();
+          }
+          if (data.type === "start") { state.selectedGame = data.game || state.selectedGame; startGame(); }
+        });
+        conn.on("error", error => fail("The host connection failed. Check the code and try again.", error.type || error.message));
+        conn.on("close", () => {
+          if (network && network.role === "guest") fail("The host ended the room or lost connection.", "The peer-to-peer data channel closed.");
+        });
       });
-      conn.on("error", () => { if (!finished) { finished = true; window.clearTimeout(timeout); network = null; showNetworkError("The host connection failed. Check the code and try again."); } });
-      conn.on("close", () => { if (network && network.role === "guest") showNetworkError("The host ended the room or lost connection."); });
-    });
-    peer.on("error", error => {
-      if (!finished) { finished = true; window.clearTimeout(timeout); network = null; showNetworkError(error.type === "network" ? "Could not reach the signaling service." : "Could not join this room (" + error.type + ")."); }
-    });
+      peer.on("error", error => fail(error.type === "network" ? "Could not reach the signaling service." : "Could not join this room. Check the invite code and try again.", error.type || error.message));
+      peer.on("disconnected", () => fail("Your device lost its connection to the room service."));
+    } catch (error) {
+      console.error("LINKUP join failed:", error);
+      cleanupNetwork();
+      showNetworkError("LINKUP could not start the multiplayer connection.", error.message);
+    }
   }
   async function copyText(value) {
     try { await navigator.clipboard.writeText(value); toast("Copied to clipboard!"); }
@@ -310,9 +403,10 @@
   $("bannerCreate").addEventListener("click", () => createRoom());
   $("joinRoomButton").addEventListener("click", joinRoom);
   document.querySelectorAll("[data-play]").forEach((button) => button.addEventListener("click", () => createRoom(button.dataset.play)));
-  $("modalClose").addEventListener("click", closeModal);
+  $("modalClose").addEventListener("click", () => { cleanupNetwork(); closeModal(); });
   $("modalBackdrop").addEventListener("click", (event) => { if (event.target === $("modalBackdrop")) closeModal(); });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModal(); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") { cleanupNetwork(); closeModal(); } });
+  window.addEventListener("beforeunload", cleanupNetwork);
   syncNickname();
   handleInvite();
 })();
