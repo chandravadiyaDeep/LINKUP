@@ -17,3 +17,25 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;opa
 .invite-link{overflow-wrap:anywhere;color:#c7b6f4;font-size:11px;line-height:1.5;padding:12px;background:#101019;border:1px solid #ffffff18;border-radius:11px}.share-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.share-actions .button{width:100%}
 @keyframes floatCore{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-12px) rotate(-4deg)}}@keyframes floatCard{0%,100%{translate:0 0}50%{translate:0 -9px}}@keyframes orbitSpin{to{rotate:360deg}}
 @media(max-width:950px){.game-toolbar{font-size:8px}}@media(max-width:650px){.hero{padding-top:42px}.game-toolbar{flex-direction:column;gap:7px}.game-info h3{min-height:38px}.game-info p{min-height:58px}.share-actions{grid-template-columns:1fr}}
+
+
+/* Live multiplayer waiting room */
+.modal:has(.lobby-layout){width:min(100%,720px)}
+.lobby-layout{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
+.lobby-roster,.lobby-invite{background:#111119;border:1px solid #ffffff12;border-radius:15px;padding:15px;min-width:0}
+.lobby-section-title{display:flex;justify-content:space-between;align-items:center;color:#b9acd8;font-size:9px;font-weight:800;letter-spacing:1.5px;margin-bottom:12px}
+.lobby-section-title span{color:#8c879a}
+.lobby-player{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #ffffff0d;min-width:0}
+.lobby-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:10px;background:linear-gradient(135deg,#b69aff,#f49bc4);display:grid;place-items:center;color:#20172b;font-weight:800}
+.lobby-player-name{font-size:11px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.lobby-player-name em{font-style:normal;font-size:8px;color:#c6aaff;background:#a98bf022;padding:4px 6px;border-radius:8px;margin-left:4px}
+.lobby-player strong{font-size:8px;letter-spacing:.5px;white-space:nowrap}
+.lobby-player strong.ready{color:#83e7c9}.lobby-player strong.not-ready{color:#827e90}
+.lobby-live-note{display:flex;align-items:center;gap:8px;color:#8b8799;font-size:9px;margin-top:14px}
+.lobby-live-note .live-dot{display:inline-block}
+.lobby-invite .room-code{font-size:25px;letter-spacing:6px;margin:9px 0 12px;padding:14px 8px}
+.lobby-controls{display:flex;gap:10px;margin-top:17px}
+.lobby-controls .button{flex:1}
+.lobby-controls .button:disabled{opacity:.38;cursor:not-allowed;transform:none;filter:none}
+.lobby-hint{text-align:center;margin-bottom:0}
+@media(max-width:620px){.lobby-layout{grid-template-columns:1fr;gap:10px}.lobby-controls{flex-direction:column}.modal:has(.lobby-layout){width:100%}}
