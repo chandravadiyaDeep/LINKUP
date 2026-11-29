@@ -1,91 +1,53 @@
 # LINKUP
 
-**One link. Everyone plays.** A responsive, no-login party-game platform for quick multiplayer games with friends.
+**One link. Everyone plays.** A responsive, no-login party-game website designed to run as a static site on GitHub Pages.
 
-## Product scope
+## Games
+- Emoji Decode
+- Two Truths, One Lie
+- Word Chaos
+- Majority Mind
 
-LINKUP brings four social mini-games into one game lobby:
+## Publish with GitHub Pages
+1. Open repository **Settings → Pages**.
+2. Set **Build and deployment → Source** to **GitHub Actions**.
+3. Push changes to `main`. The workflow at `.github/workflows/pages.yml` deploys the static site.
+4. Open the Pages URL shown in Settings → Pages.
 
-1. **Emoji Decode** — decode emoji clues.
-2. **Two Truths, One Lie** — identify the false statement and, in multiplayer rounds, bluff your friends.
-3. **Word Chaos** — solve scrambled words before the timer runs out.
-4. **Majority Mind** — predict the answer most players will choose.
+GitHub Pages hosts static HTML/CSS/JavaScript. It does not run Node.js, Socket.IO or a persistent in-memory server.
 
-The experience is designed for mobile, tablet and desktop. Players get temporary funny nicknames, create or join rooms, compete on a shared room leaderboard, earn points and play rematches.
+## Database-free design
+- No login or registration.
+- Guest nickname is generated in the browser.
+- Preview room state and scores live in JavaScript memory.
+- No database or persistent player profiles.
+- Refreshing/closing the tab clears the current in-memory session.
 
-## Permanent architecture: database-free multiplayer
+## Multiplayer architecture decision
+Cross-device rooms require a communication path. The planned database-free option is WebRTC peer-to-peer using PeerJS:
+- PeerJS signaling helps browsers discover and connect.
+- Game messages travel over WebRTC data channels directly between browsers (or via TURN relay when required).
+- The host browser temporarily coordinates room state and scores in RAM.
+- No application database or permanent match records are needed.
 
-- No login, registration, user profiles or database.
-- The browser creates a temporary guest identity and nickname.
-- A Node.js server using Socket.IO manages rooms and game state in RAM.
-- The server is the authority for round transitions, timers and scores.
-- Room data disappears when rooms expire or the server restarts.
-- No persistent player history or global leaderboard.
-- Clients reconnect with a short-lived room/session token while the room is alive.
+PeerJS documents its [peer-to-peer data channel model](https://peerjs.com/client/faq) and [shared cloud signaling service](https://peerjs.com/server/cloud). The public signaling service is shared, not a production availability guarantee; some networks need TURN.
 
-**Important:** browser memory by itself cannot synchronize players on different devices. The production multiplayer build therefore needs a small WebSocket server. It is not a database and must not write room/player state to persistent storage. A server restart intentionally ends active rooms.
+**Current status:** the GitHub Pages-ready responsive lobby and local single-browser game previews are implemented. Cross-device WebRTC room creation/joining and synchronized multiplayer rounds are not yet implemented. The existing Node server folder is not used by GitHub Pages.
 
-## Repository structure
-
-```text
-LINKUP/
-├── index.html                 # Responsive game lobby shell
-├── styles.css                 # Mobile/tablet/desktop styling
-├── app.js                     # Guest identity and local gameplay preview
-├── server/
-│   ├── package.json
-│   └── src/
-│       ├── index.js            # Socket.IO server and room lifecycle
-│       ├── rooms.js            # In-memory room manager
-│       ├── games.js            # Game rules and scoring
-│       └── questions.js        # Curated question bank
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── GAME_DESIGN.md
-│   ├── SCORING.md
-│   ├── SECURITY_AND_PRIVACY.md
-│   └── ROADMAP.md
-└── .gitignore
-```
-
-## Current implementation status
-
-The root page is a responsive front-end foundation with nickname editing, game selection, a local room-code preview and sample single-browser rounds for the four game types. It is **not yet a production multiplayer release**. The room UI explicitly identifies the current preview as local-only. The next milestone is the Socket.IO server and real synchronized game sessions.
-
-## Run the current front-end preview
-
-You can open `index.html` directly, or use any static web server:
-
+## Run locally
+Open `index.html` directly, or:
 ```bash
-# From the repository root
 python -m http.server 5500
 ```
-
 Open http://localhost:5500.
 
-## Planned multiplayer server
-
-```bash
-cd server
-npm install
-npm run dev
+## Structure
+```text
+LINKUP/
+├── .github/workflows/pages.yml
+├── index.html
+├── styles.css
+├── app.js
+├── docs/
+└── server/                 # optional source; not executed by GitHub Pages
 ```
-
-The server is being designed for Node.js 20+ and uses only volatile in-memory state. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before deployment.
-
-## Deployment
-
-- Static client: GitHub Pages or any static host.
-- Realtime server: a Node.js host that supports long-lived WebSocket connections (for example Render or Railway).
-- Do not deploy the Socket.IO server as a static GitHub Pages site.
-- Configure the frontend's realtime endpoint only after the server is deployed.
-- Do not add a database, persistent room store or permanent identity system.
-
-## Guiding principles
-
-- A player can understand how to start within seconds.
-- No registration friction.
-- Mobile-first controls with accessible touch targets.
-- Funny, friendly competition; no open anonymous chat.
-- A clear room leaderboard with champion, runner-up, streaks and comeback moments.
-- Ads, if introduced later, must never masquerade as game controls or incentivize ad clicks.
