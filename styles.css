@@ -39,3 +39,11 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-2;opa
 .lobby-controls .button:disabled{opacity:.38;cursor:not-allowed;transform:none;filter:none}
 .lobby-hint{text-align:center;margin-bottom:0}
 @media(max-width:620px){.lobby-layout{grid-template-columns:1fr;gap:10px}.lobby-controls{flex-direction:column}.modal:has(.lobby-layout){width:100%}}
+
+
+/* Clear connection states and feedback for multiplayer actions */
+.connection-progress{height:7px;width:100%;overflow:hidden;border-radius:20px;background:#ffffff12;margin:18px 0 12px}
+.connection-progress span{display:block;width:36%;height:100%;border-radius:20px;background:linear-gradient(90deg,#a88cff,#ff9bc6);animation:connectionSweep 1.2s ease-in-out infinite}
+.connection-error{padding:13px;border-radius:12px;background:#ff82b514;border:1px solid #ff82b544;color:#ffb2d0;font-size:12px;line-height:1.5}
+#joinNow:disabled,#makeRoom:disabled{opacity:.55;cursor:wait;transform:none}
+@keyframes connectionSweep{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
