@@ -116,8 +116,23 @@
         const script = document.createElement("script");
         script.src = sources[index++];
         script.async = true;
-        script.onload = () => window.Peer ? resolve(window.Peer) : attempt();
-        script.onerror = attempt;
+        let settled = false;
+        const nextSource = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(sourceTimer);
+          script.remove();
+          attempt();
+        };
+        const sourceTimer = window.setTimeout(nextSource, 7000);
+        script.onload = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(sourceTimer);
+          if (window.Peer) resolve(window.Peer);
+          else attempt();
+        };
+        script.onerror = nextSource;
         document.head.appendChild(script);
       };
       attempt();
