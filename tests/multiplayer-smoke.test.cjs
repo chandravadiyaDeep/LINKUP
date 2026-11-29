@@ -8,9 +8,9 @@ const app = fs.readFileSync("app.js", "utf8");
 const css = fs.readFileSync("styles.css", "utf8");
 
 test("homepage wires the join and create controls to the client", () => {
-  assert.match(html, /id="joinRoomButton"/);
+  assert.match(html, /id="joinRoomButton"[^>]*onclick="window\.LINKUP_JOIN/);
   assert.match(html, /id="createRoomButton"/);
-  assert.match(html, /src="\.\/app\.js" defer/);
+  assert.match(html, /src="\.\/app\.js\?v=join-code-fix-20261129" defer/);
 });
 
 test("PeerJS is loaded on demand with multiple CDN fallbacks", () => {
@@ -22,7 +22,7 @@ test("PeerJS is loaded on demand with multiple CDN fallbacks", () => {
 });
 
 test("joining provides progress, timeout, errors, and retry", () => {
-  assert.match(app, /function joinRoom\(prefillCode\)/);
+  assert.match(app, /function joinRoom\(prefillCode\)/);\n  assert.match(app, /window\.LINKUP_JOIN = \(\) =>/);\n  assert.match(app, /joinCode\.addEventListener\("keydown"/);\n  assert.match(app, /joinNow\.disabled = true/);
   assert.match(app, /async function connectToRoom\(code\)/);
   assert.match(app, /Finding your room/);
   assert.match(app, /No active host responded/);
