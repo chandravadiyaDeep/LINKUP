@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#101016" />
+  <meta property="og:title" content="LINKUP — One link. Everyone plays." />
+  <meta property="og:description" content="Pick a party game, invite your people, and let the chaos begin." />
   <meta name="description" content="LINKUP — one link, everyone plays. Free multiplayer party games, no login required." />
   <title>LINKUP — One link. Everyone plays.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,7 +44,7 @@
     </section>
 
     <section class="games-section" id="games">
-      <div class="section-heading"><div><div class="eyebrow">THE GAME MENU</div><h2>Pick your <span class="gradient-text">chaos.</span></h2></div><span class="game-count">04 GAMES · 100% FREE</span></div>
+      <div class="section-heading"><div><div class="eyebrow">THE GAME MENU</div><h2>Pick your <span class="gradient-text">chaos.</span></h2></div><span class="game-count" id="gameCount">08 GAMES · 100% FREE</span></div>
       <div class="game-grid">
         <article class="game-card card-emoji" data-game="emoji">
           <div class="card-top"><span class="game-icon">🤯</span><span class="players-tag">2–8 PLAYERS</span></div>
@@ -64,7 +66,12 @@
           <div class="game-illustration majority-illustration"><span>🍕</span><span>🍟</span><span>🍜</span><b>?</b></div>
           <div class="game-info"><span class="game-category">MIND READING</span><h3>Majority Mind</h3><p>Can you think like the group and predict the crowd?</p><button class="play-link" data-play="majority">Play this game <span>↗</span></button></div>
         </article>
+        <article class="game-card card-fast" data-game="fast"><div class="card-top"><span class="game-icon">⚡</span><span class="players-tag">2–8 PLAYERS</span></div><div class="game-illustration fast-illustration"><span>3</span><span>2</span><span>1</span></div><div class="game-info"><span class="game-category">REACTION RUSH</span><h3>Quick Draw</h3><p>Spot the odd one out before the timer beats you.</p><button class="play-link" data-play="fast">Play this game <span>↗</span></button></div></article>
+        <article class="game-card card-trivia" data-game="trivia"><div class="card-top"><span class="game-icon">🪄</span><span class="players-tag">2–8 PLAYERS</span></div><div class="game-illustration trivia-illustration"><span>?</span><b>★</b><span>!</span></div><div class="game-info"><span class="game-category">TRIVIA BLITZ</span><h3>Brain Burst</h3><p>Unexpected questions for dangerously competitive friends.</p><button class="play-link" data-play="trivia">Play this game <span>↗</span></button></div></article>
+        <article class="game-card card-vote" data-game="vote"><div class="card-top"><span class="game-icon">🗳️</span><span class="players-tag">3–8 PLAYERS</span></div><div class="game-illustration vote-illustration"><span>👀</span><span>👉</span><span>😈</span></div><div class="game-info"><span class="game-category">GROUP VOTES</span><h3>Who’s Most Likely?</h3><p>Vote for the friend who matches the prompt best.</p><button class="play-link" data-play="vote">Play this game <span>↗</span></button></div></article>
+        <article class="game-card card-draw" data-game="draw"><div class="card-top"><span class="game-icon">🎨</span><span class="players-tag">2–8 PLAYERS</span></div><div class="game-illustration draw-illustration"><span>✎</span><b>〰</b><span>☻</span></div><div class="game-info"><span class="game-category">CREATIVE CHAOS</span><h3>Sketch & Guess</h3><p>Turn a mystery prompt into a terrible masterpiece.</p><button class="play-link" data-play="draw">Play this game <span>↗</span></button></div></article>
       </div>
+      <div class="game-toolbar"><span>QUICK PICKS FOR YOUR CREW</span><span>Fresh rounds · Fast laughs · Zero setup</span></div>
     </section>
     <section class="bottom-banner"><div class="banner-emoji">🫶</div><div><h3>Your group chat could never.</h3><p>One link brings everyone into the same game.</p></div><button class="button button-primary" id="bannerCreate">Start a party <span>↗</span></button></section>
     <footer><a class="brand footer-brand" href="#"><span class="brand-mark">L</span><span>linkup<span class="brand-dot">.</span></span></a><span>Made for the moments between the memes.</span><span>NO LOGIN · NO DRAMA · ALL FUN</span></footer>
