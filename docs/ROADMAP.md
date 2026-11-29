@@ -1,44 +1,39 @@
 # LINKUP — Delivery Roadmap
 
-## Phase 0 — Clean foundation (current)
+## Phase 0 — GitHub Pages foundation
+- Responsive static lobby and local game previews.
+- Browser-generated guest nickname.
+- Automatic GitHub Pages deployment workflow.
+- Database-free architecture documentation.
 
-- Replace legacy repository contents with LINKUP.
-- Establish responsive visual system and game-selection lobby.
-- Add temporary guest nickname flow and sample local game previews.
-- Document architecture, game loops, scoring and privacy rules.
+## Phase 1 — Browser-to-browser rooms
+- Integrate PeerJS/WebRTC into the static client.
+- Host creates a high-entropy room peer ID and shareable invite URL.
+- Guests connect directly to host browser.
+- Host keeps temporary room/player state in memory.
+- Connection status, disconnect handling and host-left behavior.
+- Test direct connections and TURN-relayed connections across networks.
 
-## Phase 1 — Real room engine
+## Phase 2 — Four synchronized games
+- Emoji Decode: private answers and simultaneous reveal.
+- Majority Mind: simultaneous choices and majority/tie scoring.
+- Word Chaos: timed answers and host-received ordering.
+- Two Truths, One Lie: storyteller rotation, private lie selection, peer voting and reveal.
+- Validate payloads, duplicate submissions and round phases.
 
-- Build Node.js + Socket.IO server.
-- Volatile in-memory room and player manager.
-- Create/join/leave, host controls, room codes and invite links.
-- Reconnect grace period and cleanup.
-- Add schema validation, capacity checks and rate limiting.
+## Phase 3 — Competitive experience
+- Live room leaderboard, champion, runner-up and third place.
+- Streaks, comeback moments and final results.
+- Rematch and switch-game flows.
+- Reconnect grace period while host room remains alive.
+- Responsive mobile/tablet/desktop QA.
 
-## Phase 2 — Complete game engines
-
-- Emoji Decode: curated prompt bank, simultaneous submissions and reveal.
-- Majority Mind: private choices, majority/tie calculation and scoring.
-- Word Chaos: server-authoritative word scramble and fastest-correct scoring.
-- Two Truths, One Lie: storyteller rotation, private lie selection, voting and reveal.
-- Unit tests for all scoring and phase transitions.
-
-## Phase 3 — Competitive UX
-
-- Live leaderboard and ranking transitions.
-- Champion, runner-up, streaks, comeback moments and end-of-match screen.
-- Switch game, rematch and host handover.
-- Sound and motion preferences; reduced-motion support.
-
-## Phase 4 — QA and launch
-
-- Test on small mobile, large mobile, tablet and desktop viewports.
-- Test 2–8 clients, reconnects, duplicate submissions, timeouts and malicious payloads.
-- Load-test room creation and event throughput.
-- Configure static frontend and WebSocket server hosting.
-- Add basic aggregate operational metrics without persistent player identifiers.
-- Review privacy, accessibility and ad-provider requirements before monetization.
+## Phase 4 — Launch checks
+- Verify GitHub Pages deployment.
+- Test 2–8 devices and browsers.
+- Test restrictive NATs and TURN fallback.
+- Accessibility, privacy and moderation review.
+- Review ad-provider policies before monetization.
 
 ## Release gate
-
-Do not call the product multiplayer-ready until separate devices can create/join the same room and complete all four games with server-authoritative scoring. The current local preview is intentionally not represented as live multiplayer.
+Do not call multiplayer complete until separate devices can join one room and finish all four synchronized games. The current preview is local-only.
