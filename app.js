@@ -345,11 +345,27 @@
     openModal({ icon:"🔑", eyebrow:"SOMEONE INVITED YOU?", title:"Join the party", description:"Enter the six-character code your friend shared.", content:
       '<label class="field-label" for="joinCode">ROOM CODE</label><input class="text-field" id="joinCode" maxlength="6" value="' + escapeHtml(prefillCode || state.roomCode || "") + '" placeholder="E.G. 8KQ2LM" style="text-transform:uppercase;letter-spacing:5px;text-align:center;font-weight:800"><button class="button button-primary modal-submit" id="joinNow">Join room ↗</button><p class="modal-note">LINKUP connects players directly using WebRTC. The host must keep their room open.</p>'
     });
-    $("joinNow").addEventListener("click", () => {
-      const code = $("joinCode").value.trim().toUpperCase();
-      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return toast("Enter a valid six-character code.");
+    const joinNow = $("joinNow");
+    const joinCode = $("joinCode");
+    const submitJoin = () => {
+      const code = joinCode.value.replace(/\s+/g, "").toUpperCase();
+      joinCode.value = code;
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
+        joinCode.focus();
+        return toast("Enter a valid six-character code (letters A–H, J–N, P–Z and numbers 2–9).");
+      }
+      joinNow.disabled = true;
+      joinNow.textContent = "Connecting…";
       connectToRoom(code);
+    };
+    joinNow.addEventListener("click", submitJoin);
+    joinCode.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        submitJoin();
+      }
     });
+    window.requestAnimationFrame(() => joinCode.focus());
   }
   const questions = {
     emoji: [
@@ -446,7 +462,15 @@
   $("nicknameButton").addEventListener("click", nicknameModal);
   $("createRoomButton").addEventListener("click", () => createRoom());
   $("bannerCreate").addEventListener("click", () => createRoom());
-  $("joinRoomButton").addEventListener("click", joinRoom);
+  // Expose a guarded entry point for the primary Join button as well as its event listener.
+  window.LINKUP_JOIN = () => {
+    try { joinRoom(); }
+    catch (error) {
+      console.error("LINKUP join dialog failed:", error);
+      toast("The join window could not open. Please refresh and try again.");
+    }
+  };
+  $("joinRoomButton").addEventListener("click", window.LINKUP_JOIN);
   document.querySelectorAll("[data-play]").forEach((button) => button.addEventListener("click", () => createRoom(button.dataset.play)));
   $("modalClose").addEventListener("click", () => { cleanupNetwork(); closeModal(); });
   $("modalBackdrop").addEventListener("click", (event) => { if (event.target === $("modalBackdrop")) closeModal(); });
