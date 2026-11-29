@@ -10,7 +10,7 @@ const css = fs.readFileSync("styles.css", "utf8");
 test("homepage wires the join and create controls to the client", () => {
   assert.match(html, /id="joinRoomButton"[^>]*onclick="window\.LINKUP_JOIN/);
   assert.match(html, /id="createRoomButton"/);
-  assert.match(html, /src="\.\/app\.js\?v=webrtc-turn-fix-20261129" defer/);
+  assert.match(html, /src="\.\/app\.js\?v=LINKUP_GUEST_PEER_FIX_20261129" defer/);
 });
 
 test("PeerJS is loaded on demand with multiple CDN fallbacks", () => {
@@ -48,4 +48,9 @@ test("the obsolete silent lookup path is removed", () => {
   assert.doesNotMatch(app, /Room lookup needs live multiplayer networking/);
   assert.match(css, /\.connection-progress/);
   assert.match(css, /\.connection-error/);
+});
+
+
+test("guest PeerJS constructor passes options in the second argument", () => {
+  assert.match(app, /new PeerConstructor\(undefined, peerOptions\(\)\)/);
 });
