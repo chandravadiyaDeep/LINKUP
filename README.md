@@ -25,9 +25,10 @@ GitHub Pages hosts static HTML/CSS/JavaScript. It does not run Node.js, Socket.I
 ## Database-free design
 - No login or registration.
 - Guest nickname is generated in the browser.
-- Preview room state and scores live in JavaScript memory.
+- Room membership, readiness, and host state live temporarily in the host browser.
+- PeerJS Cloud is used only for signaling; lobby messages travel over WebRTC data channels.
 - No database or persistent player profiles.
-- Refreshing/closing the tab clears the current in-memory session.
+- The host must keep the tab open; closing it ends the room.
 
 ## Multiplayer architecture decision
 Cross-device rooms require a communication path. The planned database-free option is WebRTC peer-to-peer using PeerJS:
@@ -38,7 +39,7 @@ Cross-device rooms require a communication path. The planned database-free optio
 
 PeerJS documents its [peer-to-peer data channel model](https://peerjs.com/client/faq) and [shared cloud signaling service](https://peerjs.com/server/cloud). The public signaling service is shared, not a production availability guarantee; some networks need TURN.
 
-**Current status:** the GitHub Pages-ready responsive lobby and local single-browser game previews are implemented. Cross-device WebRTC room creation/joining and synchronized multiplayer rounds are not yet implemented. The existing Node server folder is not used by GitHub Pages.
+**Current status:** live cross-device room creation/joining, an eight-player waiting room, player roster, ready states, and host-controlled game launch are implemented. The current game rounds still run independently in each browser after the host launches them; synchronized answers, shared scoring, voting, drawing, and round progression are the next multiplayer phase. The host tab must remain open. The existing Node server folder is not used by GitHub Pages.
 
 ## Run locally
 Open `index.html` directly, or:
