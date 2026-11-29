@@ -212,6 +212,7 @@
         if (network && network.peer === peer) showNetworkError("The room host lost its signaling connection. Reconnect by creating a new room.");
       });
     } catch (error) {
+      if (attempt !== connectionAttempt) return;
       console.error("LINKUP host setup failed:", error);
       showNetworkError("LINKUP could not load its multiplayer connection library.", error.message);
     }
@@ -285,12 +286,18 @@
         });
         conn.on("error", error => fail("The host connection failed. Check the code and try again.", error.type || error.message));
         conn.on("close", () => {
-          if (network && network.role === "guest") fail("The host ended the room or lost connection.", "The peer-to-peer data channel closed.");
+          if (network && network.role === "guest") {
+            const wasConnected = network.connected;
+            cleanupNetwork();
+            if (wasConnected) showNetworkError("The host ended the room or lost connection.", "The peer-to-peer data channel closed.");
+            else fail("The host ended the room or lost connection.", "The peer-to-peer data channel closed.");
+          }
         });
       });
       peer.on("error", error => fail(error.type === "network" ? "Could not reach the signaling service." : "Could not join this room. Check the invite code and try again.", error.type || error.message));
       peer.on("disconnected", () => fail("Your device lost its connection to the room service."));
     } catch (error) {
+      if (attempt !== connectionAttempt) return;
       console.error("LINKUP join failed:", error);
       cleanupNetwork();
       showNetworkError("LINKUP could not start the multiplayer connection.", error.message);
