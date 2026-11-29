@@ -148,12 +148,14 @@
     openModal({ icon:"🎉", eyebrow:isHost ? "YOU'RE THE HOST" : "YOU'RE IN THE PARTY", title:"Waiting room", description:gameNames[state.selectedGame] + " · " + players.length + "/8 players connected", content:
       '<div class="lobby-layout"><div class="lobby-roster"><div class="lobby-section-title">THE CREW <span>' + players.length + ' / 8</span></div><div id="lobbyPlayers">' + playerRows + '</div><div class="lobby-live-note"><span class="live-dot"></span> Live room connection active</div></div><div class="lobby-invite"><div class="lobby-section-title">ROOM CODE</div><div class="room-code">' + state.roomCode + '</div><div class="share-actions"><button class="button button-quiet" id="copyCode">Copy code</button><button class="button button-primary" id="copyInvite">Copy invite ↗</button></div><p class="modal-note">Share this link with your crew. Keep this tab open while you host.</p></div></div>' +
       '<div class="lobby-controls">' + (isHost ? '<button class="button ' + (network.hostReady ? 'button-quiet' : 'button-primary') + '" id="toggleReady">' + (network.hostReady ? 'You’re ready ✓' : 'I’m ready') + '</button><button class="button button-primary" id="startGame" ' + (canStart ? '' : 'disabled') + '>Start game ↗</button>' : '<button class="button ' + (network.myReady ? 'button-quiet' : 'button-primary') + '" id="toggleReady">' + (network.myReady ? 'Ready ✓ · Tap to change' : 'I’m ready') + '</button>') + '</div>' +
-      '<p class="modal-note lobby-hint">' + (isHost ? (canStart ? 'Everyone is ready. Let the chaos begin!' : 'Waiting for at least one player and for everyone to get ready.') : 'You’re connected. Mark yourself ready when you’re set.') + '</p>'
+      '<p class="modal-note lobby-hint">' + (isHost ? (canStart ? 'Everyone is ready. Let the chaos begin!' : 'Waiting for at least one player and for everyone to get ready.') : 'You’re connected. Mark yourself ready when you’re set.') + '</p>' + '<button class="button button-quiet modal-submit" id="leaveRoom">' + (isHost ? 'End room' : 'Leave room') + '</button>'
     });
+    $("modalClose").classList.add("hidden");
     $("copyCode").addEventListener("click", () => copyText(state.roomCode));
     $("copyInvite").addEventListener("click", () => copyText(inviteUrl()));
     $("toggleReady").addEventListener("click", toggleReady);
     if (isHost && $("startGame")) $("startGame").addEventListener("click", startMultiplayerGame);
+    $("leaveRoom").addEventListener("click", () => { cleanupNetwork(); closeModal(); window.history.replaceState({}, "", window.location.pathname); });
   }
   function updateLobby() {
     if (!network) return;
@@ -183,7 +185,7 @@
         conn.on("open", () => {
           if (!network || network.peer !== peer) return conn.close();
           if (network.players.length >= 8) { conn.send({type:"error",message:"This room is full (8 players max)."}); conn.close(); return; }
-          if (network.players.some(player => player.id === conn.peer)) return;
+          if (network.players.some(player => player.id === conn.peer)) { conn.close(); return; }
           network.connections.push(conn);
           network.players.push({id:conn.peer,name:"Guest",host:false,ready:false});
           conn.send({type:"welcome",game:state.selectedGame,code:state.roomCode});
