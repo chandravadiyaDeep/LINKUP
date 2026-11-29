@@ -291,7 +291,7 @@
     try {
       const PeerConstructor = await loadPeerLibrary();
       if (attempt !== connectionAttempt) return;
-      const peer = new PeerConstructor(peerOptions());
+      const peer = new PeerConstructor(undefined, peerOptions());
       network = {role:"guest",peer,connection:null,myReady:false,players:[],connected:false};
       let completed = false;
       const fail = (message, detail) => {
