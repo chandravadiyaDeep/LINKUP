@@ -97,6 +97,28 @@
     $("tryJoinAgain").addEventListener("click", () => joinRoom(state.roomCode));
     $("backHome").addEventListener("click", () => { cleanupNetwork(); closeModal(); window.history.replaceState({}, "", window.location.pathname); });
   }
+  // Explicit ICE configuration: STUN discovers public routes; TURN relays traffic
+  // when direct peer-to-peer connectivity is blocked by NAT or firewalls.
+  function peerOptions() {
+    return {
+      debug: 2,
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          {
+            urls: [
+              "turn:eu-0.turn.peerjs.com:3478",
+              "turn:us-0.turn.peerjs.com:3478"
+            ],
+            username: "peerjs",
+            credential: "peerjsp"
+          }
+        ],
+        sdpSemantics: "unified-plan"
+      }
+    };
+  }
+
   function loadPeerLibrary() {
     if (window.Peer) return Promise.resolve(window.Peer);
     if (peerLibraryPromise) return peerLibraryPromise;
@@ -188,7 +210,7 @@
       const PeerConstructor = await loadPeerLibrary();
       if (attempt !== connectionAttempt) return;
       const peerId = "linkup-" + state.roomCode.toLowerCase();
-      const peer = new PeerConstructor(peerId, {debug:1});
+      const peer = new PeerConstructor(peerId, peerOptions());
       network = {role:"host",peer,connections:[],players:[],hostReady:false,connected:false};
       connectionTimer = window.setTimeout(() => showNetworkError("The room service did not respond in time. Please create a new room."), 18000);
       peer.on("open", () => {
@@ -267,7 +289,7 @@
     try {
       const PeerConstructor = await loadPeerLibrary();
       if (attempt !== connectionAttempt) return;
-      const peer = new PeerConstructor(undefined, {debug:1});
+      const peer = new PeerConstructor(peerOptions());
       network = {role:"guest",peer,connection:null,myReady:false,players:[],connected:false};
       let completed = false;
       const fail = (message, detail) => {
@@ -276,9 +298,16 @@
         cleanupNetwork();
         showNetworkError(message, detail);
       };
-      connectionTimer = window.setTimeout(() => fail("No active host responded to that room code.", "The host may have closed the room, or the network may block WebRTC signaling."), 18000);
+      let joinStage = "connecting to the PeerJS signaling service";
+      connectionTimer = window.setTimeout(() => {
+        const detail = joinStage === "waiting for the room host"
+          ? "Your browser reached the signaling service, but the room did not complete its WebRTC data-channel handshake. Confirm the host is still waiting. A restrictive NAT, firewall, VPN, or school/work network may be blocking peer traffic; the configured TURN relay should help where reachable."
+          : "Your browser did not finish registering with the PeerJS signaling service. Check whether this network, VPN, firewall, or browser extension blocks secure WebSocket traffic to 0.peerjs.com on port 443.";
+        fail("The connection timed out while " + joinStage + ".", detail);
+      }, 25000);
       peer.on("open", () => {
         if (!network || network.peer !== peer) return;
+        joinStage = "waiting for the room host";
         let conn;
         try {
           conn = peer.connect("linkup-" + code.toLowerCase(), {reliable:true,serialization:"json",metadata:{nickname:state.nickname}});
@@ -288,6 +317,7 @@
         network.connection = conn;
         conn.on("open", () => {
           if (!network || network.peer !== peer) return;
+          joinStage = "sending the room handshake";
           conn.send({type:"hello",name:state.nickname,protocol:1});
         });
         conn.on("data", data => {
@@ -324,7 +354,15 @@
       });
       peer.on("error", error => {
         if (network && network.connected) { cleanupNetwork(); showNetworkError("Your room connection was interrupted.", error.type || error.message); }
-        else fail(error.type === "network" ? "Could not reach the signaling service." : "Could not join this room. Check the invite code and try again.", error.type || error.message);
+        else {
+          const messages = {
+            "peer-unavailable": "That room code is not currently registered. Ask the host to create a fresh room and share its new code.",
+            "network": "Could not reach the PeerJS signaling service. This network may block secure WebSocket traffic on port 443.",
+            "browser-incompatible": "This browser does not provide the WebRTC features LINKUP needs.",
+            "webrtc": "The browser could not establish a WebRTC connection. A VPN, firewall, or restrictive NAT may be blocking it."
+          };
+          fail(messages[error.type] || "Could not join this room. Check the invite code and try again.", (error.type || "unknown") + (error.message ? ": " + error.message : ""));
+        }
       });
       peer.on("disconnected", () => {
         if (network && network.connected) { cleanupNetwork(); showNetworkError("Your device lost its connection to the room service."); }
