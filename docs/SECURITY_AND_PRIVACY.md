@@ -1,28 +1,21 @@
 # LINKUP — Security and Privacy
 
 ## Data minimization
+No account is required. Nicknames are temporary display labels, not verified identities. Avoid collecting names, emails, phone numbers or other personal data.
 
-LINKUP does not require names, email addresses, phone numbers or accounts. Nicknames are user-chosen display labels and must not be treated as verified identity.
+## Current browser preview
+The preview stores game state in JavaScript memory. It clears on refresh/close and is not synchronized across devices.
 
-## Volatile data
+## Planned peer-to-peer rooms
+WebRTC data channels will carry game messages directly between peers. PeerJS signaling helps establish connections; it does not make the app server authoritative. Some networks may require TURN relay. A host browser is not a trusted server and can manipulate its own game state.
 
-The server keeps only what is needed for the active match in RAM: room code, short-lived session tokens, nickname, socket/presence, game phase, inputs, timer metadata and score. Data disappears when the room expires or the server process restarts.
-
-Do not add database persistence, Redis persistence, disk snapshots, durable logs of game inputs, or long-lived player identifiers without revisiting the product's no-database commitment.
-
-## Input safety
-
-- Nicknames: trim, normalize and cap at 20 characters; reject control characters.
-- Treat all user input as text. Never insert nicknames/statements using innerHTML.
-- Validate event shapes and maximum payload sizes.
-- Rate-limit room creation, join attempts, answer submissions and host actions.
-- Restrict Two Truths custom statements to short text and provide report/skip moderation before launching UGC.
-- Do not launch open anonymous chat in the initial product.
-
-## Operational considerations
-
-The hosting provider may maintain infrastructure logs outside the application. Be transparent about that; “no database” does not mean “no network metadata exists anywhere.” Keep application logs minimal and never log session tokens or private answers. Use HTTPS/WSS in production.
+## Input handling
+- Trim and cap nicknames at 20 characters.
+- Treat nicknames and player text as plain text, never HTML.
+- Validate event names, payload shapes, lengths and round phases.
+- Reject duplicate submissions and late answers.
+- Use high-entropy room identifiers; do not rely on short numeric codes as secrets.
+- No open anonymous chat in the first release.
 
 ## Advertising
-
-If ads are added, separate them clearly from game controls and answer choices. Do not incentivize ad clicks. Review the selected ad provider's policies and applicable privacy/consent requirements before deployment, especially because the audience is broad and may include minors.
+Clearly separate ads from answer controls. Never reward ad clicks. Review ad-provider policies and privacy/consent obligations before launch, especially for an audience that may include minors.
