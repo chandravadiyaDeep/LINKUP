@@ -22,7 +22,10 @@ test("PeerJS is loaded on demand with multiple CDN fallbacks", () => {
 });
 
 test("joining provides progress, timeout, errors, and retry", () => {
-  assert.match(app, /function joinRoom\(prefillCode\)/);\n  assert.match(app, /window\.LINKUP_JOIN = \(\) =>/);\n  assert.match(app, /joinCode\.addEventListener\("keydown"/);\n  assert.match(app, /joinNow\.disabled = true/);
+  assert.match(app, /function joinRoom\(prefillCode\)/);
+  assert.match(app, /window\.LINKUP_JOIN = \(\) =>/);
+  assert.match(app, /joinCode\.addEventListener\("keydown"/);
+  assert.match(app, /joinNow\.disabled = true/);
   assert.match(app, /async function connectToRoom\(code\)/);
   assert.match(app, /Finding your room/);
   assert.match(app, /No active host responded/);
