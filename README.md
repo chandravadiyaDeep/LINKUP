@@ -34,12 +34,12 @@ GitHub Pages hosts static HTML/CSS/JavaScript. It does not run Node.js, Socket.I
 Cross-device rooms require a communication path. The planned database-free option is WebRTC peer-to-peer using PeerJS:
 - PeerJS signaling helps browsers discover and connect.
 - Game messages travel over WebRTC data channels directly between browsers (or via TURN relay when required).
-- The host browser temporarily coordinates room state and scores in RAM.
+- The host browser temporarily coordinates lobby membership and readiness in RAM. Game answers and shared scoring are not yet synchronized.
 - No application database or permanent match records are needed.
 
 PeerJS documents its [peer-to-peer data channel model](https://peerjs.com/client/faq) and [shared cloud signaling service](https://peerjs.com/server/cloud). The public signaling service is shared, not a production availability guarantee; some networks need TURN.
 
-**Current status:** live cross-device room creation/joining, an eight-player waiting room, player roster, ready states, and host-controlled game launch are implemented. The current game rounds still run independently in each browser after the host launches them; synchronized answers, shared scoring, voting, drawing, and round progression are the next multiplayer phase. The host tab must remain open. The existing Node server folder is not used by GitHub Pages.
+**Current status:** the live lobby flow includes on-demand PeerJS loading with CDN fallback, room creation/joining, connection progress and timeout feedback, an eight-player roster, ready states, host-controlled launch, explicit leave-room behavior, and disconnect cleanup. Game rounds still run independently in each browser after launch; shared answers, authoritative scoring, synchronized round progression, real voting, and shared drawing are not implemented yet. Automated CI checks validate JavaScript syntax and key lobby wiring, but they are not a substitute for a real two-device WebRTC test. The host tab must remain open. PeerJS Cloud is shared infrastructure; some NAT/firewall combinations require a TURN relay.
 
 ## Run locally
 Open `index.html` directly, or:
