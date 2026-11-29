@@ -125,6 +125,7 @@
     return peerLibraryPromise;
   }
   function cleanupNetwork() {
+    connectionAttempt++;
     if (connectionTimer) { window.clearTimeout(connectionTimer); connectionTimer = null; }
     if (!network) return;
     const current = network;
