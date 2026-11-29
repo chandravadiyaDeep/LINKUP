@@ -47,3 +47,19 @@ Handle ties explicitly: all tied majority options count as the winning group. Us
 - Give reduced-motion users a calm experience.
 - Show accessible text with emoji clues; emoji alone must not carry essential instructions.
 - Use concise celebratory feedback and a visible “leave room” control.
+
+
+## Eight mini-game preview catalogue
+- Emoji Decode: solve visual title clues.
+- Two Truths, One Lie: identify the false statement.
+- Word Chaos: solve anagrams.
+- Majority Mind: compare with a sample crowd answer (solo preview only).
+- Quick Draw: quick recognition prompts.
+- Brain Burst: compact trivia.
+- Who's Most Likely?: select an answer for a group prompt (solo preview only).
+- Sketch & Guess: choose a drawing prompt; a shared canvas is not implemented yet.
+
+Each follows a short loop: prompt → answer lock → feedback/reveal → next round → score summary. The newer entries are lightweight previews, not complete multiplayer formats.
+
+## Shareable invites
+Room creation generates a six-character code and a URL using `?room=...` and `&game=...`. Hosts can copy the code, copy the link, or invoke native device sharing. This is a shareable invite payload only: it does not reserve a live room or connect separate browsers. PeerJS/WebRTC networking remains a separate integration.
