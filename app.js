@@ -51,7 +51,7 @@
   function createRoom(game) {
     state.selectedGame = game || state.selectedGame;
     openModal({ icon: gameIcons[state.selectedGame], eyebrow: "HOST MODE: ON", title: "Set up your party", description: "Choose a game and create an invite for your crew.", content:
-      '<label class="field-label" for="gameSelect">CHOOSE A GAME</label><select class="select-field" id="gameSelect">' + Object.entries(gameNames).map(([key, name]) => '<option value="' + key + '"' + (key === state.selectedGame ? " selected" : "") + '>' + gameIcons[key] + ' ' + name + '</option>').join("") + '</select><label class="field-label" for="hostName">PLAYING AS</label><input class="text-field" id="hostName" maxlength="20" value="' + escapeHtml(state.nickname) + '"><button class="button button-primary modal-submit" id="makeRoom">Create invite ↗</button><p class="modal-note">Shareable invite preview. Live cross-device room sync is not connected yet.</p>'
+      '<label class="field-label" for="gameSelect">CHOOSE A GAME</label><select class="select-field" id="gameSelect">' + Object.entries(gameNames).map(([key, name]) => '<option value="' + key + '"' + (key === state.selectedGame ? " selected" : "") + '>' + gameIcons[key] + ' ' + name + '</option>').join("") + '</select><label class="field-label" for="hostName">PLAYING AS</label><input class="text-field" id="hostName" maxlength="20" value="' + escapeHtml(state.nickname) + '"><button class="button button-primary modal-submit" id="makeRoom">Create invite ↗</button><p class="modal-note">Shareable invite preview. Room invites use live peer-to-peer networking. Keep this tab open while hosting.</p>'
     });
     $("makeRoom").addEventListener("click", () => {
       state.nickname = $("hostName").value.trim().slice(0, 20) || state.nickname;
@@ -65,12 +65,6 @@
     let value = "";
     for (let i = 0; i < 6; i++) value += chars[Math.floor(Math.random() * chars.length)];
     return value;
-  }
-  function inviteUrl() {
-    const url = new URL(window.location.href);
-    url.searchParams.set("room", state.roomCode);
-    url.searchParams.set("game", state.selectedGame);
-    return url.toString();
   }
   function inviteUrl() {
     const url = new URL(window.location.href);
@@ -141,7 +135,7 @@
     });
     peer.on("error", error => {
       if (error.type === "unavailable-id") {
-        network = null; state.roomCode = randomCode(); startHostRoom(); return;
+        peer.destroy(); network = null; state.roomCode = randomCode(); startHostRoom(); return;
       }
       showNetworkError(error.type === "network" ? "The signaling service is unreachable." : "The room could not be created (" + error.type + ").");
     });
