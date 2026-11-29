@@ -10,7 +10,7 @@ const css = fs.readFileSync("styles.css", "utf8");
 test("homepage wires the join and create controls to the client", () => {
   assert.match(html, /id="joinRoomButton"[^>]*onclick="window\.LINKUP_JOIN/);
   assert.match(html, /id="createRoomButton"/);
-  assert.match(html, /src="\.\/app\.js\?v=join-code-fix-20261129" defer/);
+  assert.match(html, /src="\.\/app\.js\?v=webrtc-turn-fix-20261129" defer/);
 });
 
 test("PeerJS is loaded on demand with multiple CDN fallbacks", () => {
