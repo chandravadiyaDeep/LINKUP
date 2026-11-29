@@ -8,6 +8,12 @@
 - Word Chaos
 - Majority Mind
 
+## Live site
+
+**Website:** https://chandravadiyadeep.github.io/LINKUP/
+
+The repository's configured GitHub Pages homepage points to the URL above. The latest Pages deployment workflow completed successfully.
+
 ## Publish with GitHub Pages
 1. Open repository **Settings → Pages**.
 2. Set **Build and deployment → Source** to **GitHub Actions**.
