@@ -1,6 +1,8 @@
 /* LINKUP starter client: ephemeral demo lobby and local game previews. */
 (() => {
   "use strict";
+  // Build marker used to verify the exact client served by GitHub Pages.
+  console.info("[LINKUP] client build: LINKUP_BUILD_20261129_2");
 
   // Keep guest identity and demo room data in memory only; nothing is persisted.
   const adjectives = ["Meme", "Turbo", "Sleepy", "Waffle", "Cosmic", "Chaos", "Sneaky", "Pixel", "Disco", "Noodle"];
