@@ -263,7 +263,12 @@
       connectionTimer = window.setTimeout(() => fail("No active host responded to that room code.", "The host may have closed the room, or the network may block WebRTC signaling."), 18000);
       peer.on("open", () => {
         if (!network || network.peer !== peer) return;
-        const conn = peer.connect("linkup-" + code.toLowerCase(), {reliable:true,serialization:"json",metadata:{nickname:state.nickname}});
+        let conn;
+        try {
+          conn = peer.connect("linkup-" + code.toLowerCase(), {reliable:true,serialization:"json",metadata:{nickname:state.nickname}});
+        } catch (error) {
+          return fail("The browser could not start a connection to this room.", error.message);
+        }
         network.connection = conn;
         conn.on("open", () => {
           if (!network || network.peer !== peer) return;
@@ -287,7 +292,11 @@
           }
           if (data.type === "start") { state.selectedGame = data.game || state.selectedGame; startGame(); }
         });
-        conn.on("error", error => fail("The host connection failed. Check the code and try again.", error.type || error.message));
+        conn.on("error", error => {
+          const wasConnected = network && network.connected;
+          if (wasConnected) { cleanupNetwork(); showNetworkError("The room connection was interrupted.", error.type || error.message); }
+          else fail("The host connection failed. Check the code and try again.", error.type || error.message);
+        });
         conn.on("close", () => {
           if (network && network.role === "guest") {
             const wasConnected = network.connected;
@@ -297,8 +306,14 @@
           }
         });
       });
-      peer.on("error", error => fail(error.type === "network" ? "Could not reach the signaling service." : "Could not join this room. Check the invite code and try again.", error.type || error.message));
-      peer.on("disconnected", () => fail("Your device lost its connection to the room service."));
+      peer.on("error", error => {
+        if (network && network.connected) { cleanupNetwork(); showNetworkError("Your room connection was interrupted.", error.type || error.message); }
+        else fail(error.type === "network" ? "Could not reach the signaling service." : "Could not join this room. Check the invite code and try again.", error.type || error.message);
+      });
+      peer.on("disconnected", () => {
+        if (network && network.connected) { cleanupNetwork(); showNetworkError("Your device lost its connection to the room service."); }
+        else fail("Your device lost its connection to the room service.");
+      });
     } catch (error) {
       if (attempt !== connectionAttempt) return;
       console.error("LINKUP join failed:", error);
