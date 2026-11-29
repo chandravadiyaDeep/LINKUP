@@ -29,7 +29,7 @@
         <p class="hero-description">Grab your people. Pick a game. Make memories you'll bring up for years.</p>
         <div class="hero-actions">
           <button class="button button-primary" id="createRoomButton">Create a room <span>↗</span></button>
-          <button class="button button-quiet" id="joinRoomButton">Join with a code</button>
+          <button class="button button-quiet" id="joinRoomButton" type="button" onclick="window.LINKUP_JOIN && window.LINKUP_JOIN()">Join with a code</button>
         </div>
         <div class="social-proof"><div class="avatar-stack"><span>😎</span><span>🤪</span><span>🥳</span><span>👾</span></div><span>Made for friends, family & friendly chaos</span></div>
       </div>
@@ -85,6 +85,6 @@
     </section>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=join-code-fix-20261129" defer></script>
 </body>
 </html>
