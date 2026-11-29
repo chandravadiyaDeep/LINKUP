@@ -1,83 +1,35 @@
-# LINKUP — Permanent Architecture
+# LINKUP — GitHub Pages / Database-Free Architecture
 
-## 1. Product identity
+## Hosting constraint
+GitHub Pages serves static HTML, CSS, JavaScript and assets. It cannot execute Node.js, Socket.IO, WebSocket application servers or in-memory server processes. The published site must work as a static client.
 
-LINKUP is a responsive, browser-based social party-game platform. The promise is: **One link. Everyone plays.** The audience is broad; the experience must work well on phones, tablets and desktop browsers.
+## Current implementation
+- Static client: `index.html`, `styles.css`, `app.js`.
+- Browser-generated temporary nickname.
+- Local preview room and game rounds.
+- Session state held in JavaScript memory only.
+- No database or durable player data.
+- GitHub Actions publishes the static root to GitHub Pages.
 
-## 2. Hard constraints
+## Planned cross-device multiplayer: WebRTC + PeerJS
+1. Host browser creates a PeerJS peer with a high-entropy room identifier.
+2. Invite link carries the identifier guests need to connect.
+3. PeerJS Cloud (or a separately hosted PeerServer) brokers initial discovery/signaling.
+4. Gameplay messages then flow over WebRTC data channels directly between browsers; TURN may relay traffic on restrictive networks.
+5. Host browser temporarily coordinates room state, rounds, timer and scores in RAM.
+6. Guests submit private answers to the host; host broadcasts reveal and leaderboard updates.
+7. Closing/reloading the host ends the room. No persistent recovery or database is involved.
 
-- No login or registration.
-- No database of any kind.
-- No permanent player profiles or score history.
-- Guest nicknames are generated in the browser and editable.
-- Room state, answers, timers, presence and scores are volatile.
-- A server restart clears every active room. This is expected behavior, not a recovery incident.
+This is database-free, not infrastructure-free. Signaling and sometimes TURN are external network dependencies. The shared PeerJS Cloud is not a production reliability guarantee.
 
-## 3. System topology
+## Trust and security
+A browser-hosted room is not a trusted server. The host can manipulate its own state, so scores are suitable for casual private rooms only. Validate messages, cap payload sizes, reject duplicate/late actions, render nicknames as text, and never reveal private answers early. Do not use host-computed scores for prizes or high-stakes rankings.
 
-```text
-Mobile / Tablet / Desktop browsers
-          │ Socket.IO over WebSocket
-          ▼
-LINKUP Node.js realtime server
-          │
-          ├── In-memory room Map
-          ├── In-memory player Map per room
-          ├── Authoritative round/game state
-          ├── Server timers and scoring
-          └── Room expiry / cleanup
-```
+## Temporary data
+Keep nickname, answers, scores, room state and connections in memory only. No localStorage, IndexedDB, cookies or analytics identity is required for the core game.
 
-The browser handles rendering, local nickname generation and input collection. The server validates every action and owns the authoritative room state. There is no persistent storage adapter, database, Redis, filesystem state store or analytics identity store in the core game architecture.
+## Deployment
+The workflow at `.github/workflows/pages.yml` deploys the repository root. In repository Settings → Pages, select **GitHub Actions** as the source.
 
-## 4. Volatile room model
-
-A room exists only in process memory:
-
-- room code: random, non-sequential code with collision checks.
-- room secret: cryptographically random token for host/session authorization.
-- host socket id and temporary host token.
-- game id, phase, round number and settings.
-- players: ephemeral session id, nickname, socket id, score, presence, ready state.
-- round inputs and reveal state.
-- creation and last-activity timestamps.
-
-Do not log full room tokens, submitted answers, or personal information. Use an in-memory expiry timer and a periodic sweep as a backstop. Empty rooms expire quickly; all rooms have an absolute maximum lifetime. Restarting the server clears the Map.
-
-## 5. Multiplayer lifecycle
-
-1. Client connects and requests room creation.
-2. Server validates nickname and selected game, generates code and host token, creates volatile room.
-3. Host shares URL containing the room code or shares the code manually.
-4. Guest connects, requests to join, and server validates capacity, phase and room expiry.
-5. Server broadcasts a sanitized player roster.
-6. Host starts the selected game when minimum player requirements are met.
-7. Players submit one action per round. Server checks phase, deadline, payload size and duplicate submissions.
-8. When all active players submit or the timer expires, server reveals results and calculates scores.
-9. Server broadcasts the ordered room leaderboard.
-10. Host starts next round or rematch. Room is removed on leave/expiry.
-
-## 6. Reconnection
-
-A short-lived random player token is issued on joining. The client may retain that token in session memory (or sessionStorage only if explicitly approved later) to reconnect after a transient network interruption. Tokens are room-scoped, expire with the room and are never used as a permanent identity. The server must prevent two concurrent active sockets from controlling one player.
-
-## 7. Security and abuse controls
-
-- Validate every event against a strict schema.
-- Enforce server-side room capacity and game-specific minimum player counts.
-- Rate-limit room creation, joining and submissions by socket/IP safeguards.
-- Use cryptographically secure room codes/tokens; do not treat a short code as authentication.
-- Host actions require host authorization.
-- Clamp nickname length and strip control characters; render as text, never HTML.
-- Do not accept arbitrary HTML or unrestricted user-generated questions in the initial release.
-- Set payload and event frequency limits.
-- Use heartbeat/ping and disconnect grace periods.
-- Avoid open anonymous chat.
-
-## 8. Hosting
-
-The static client may use GitHub Pages or another static host. The Socket.IO service requires a long-lived Node.js process on a WebSocket-capable host. GitHub Pages cannot run the realtime server. Configure the client endpoint per environment; never embed secrets in frontend code.
-
-## 9. Explicit non-goals
-
-No database, SQL/NoSQL storage, durable leaderboards, user accounts, global rankings, persistent chat, permanent match history, or recovery of active rooms after a server restart.
+## Explicit non-goals
+No database, login, permanent profiles, global leaderboard, durable match history, server-side room persistence or room restoration after host closure.
